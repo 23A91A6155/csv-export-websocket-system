@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>CSV Export Dashboard</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+text-align:center;
+margin-top:100px;
+}
+
+button{
+padding:15px 30px;
+font-size:18px;
+background:#22c55e;
+border:none;
+color:white;
+cursor:pointer;
+}
+
+button:disabled{
+background:#64748b;
+cursor:not-allowed;
+}
+
+#progressBar{
+width:400px;
+height:30px;
+background:#1e293b;
+margin:20px auto;
+}
+
+#progress{
+height:30px;
+width:0%;
+background:#22c55e;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>CSV Export System</h1>
+
+<button id="exportBtn" onclick="startExport()">Export Users CSV</button>
+
+<div id="progressBar">
+<div id="progress"></div>
+</div>
+
+<p id="status"></p>
+
+<script>
+
+function startExport(){
+
+const btn = document.getElementById("exportBtn")
+
+btn.disabled = true
+
+console.log("Button clicked")
+
+fetch("/export",{
+method:"POST"
+})
+.then(res => res.json())
+.then(data => {
+
+console.log(data)
+
+let jobId = data.job_id
+
+console.log("Opening WebSocket for job:", jobId)
+
+let socket = new WebSocket("ws://" + window.location.host + "/ws/" + jobId)
+
+socket.onopen = function(){
+console.log("WebSocket connected")
+}
+
+socket.onmessage = function(event){
+
+console.log("Progress message:", event.data)
+
+let progress = JSON.parse(event.data).progress
+
+document.getElementById("progress").style.width = progress + "%"
+
+document.getElementById("status").innerText = "Progress: " + progress + "%"
+
+if(progress == 100){
+
+document.getElementById("status").innerHTML =
+"Export Completed <br><a href='/download' target='_blank'>Download CSV</a>"
+
+btn.disabled = false
+
+}
+
+}
+
+socket.onerror = function(err){
+console.log("WebSocket error", err)
+}
+
+})
+.catch(err => console.log(err))
+
+}
+
+</script>
+
+</body>
+</html>
